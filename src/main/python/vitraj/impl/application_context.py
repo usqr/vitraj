@@ -28,7 +28,7 @@ from vitraj.impl.onboarding.cleanup_guide import CleanupGuide
 from vitraj.impl.onboarding.tutorial import Tutorial
 from vitraj.impl.updater import MacUpdater
 from vitraj.impl.usage_helper import UsageHelper
-from vitraj.impl.util import stall_detector
+from vitraj.impl.util import main_thread_gc, stall_detector
 from vitraj.impl.util.qt import connect_once
 from vitraj.impl.util.settings import Settings
 from vitraj.impl.view import ProxyStyle
@@ -68,6 +68,7 @@ class DevelopmentApplicationContext(ApplicationContext):
 	def run(self):
 		self.init_logging()
 		self._stall_detector = stall_detector.start_if_enabled()
+		self._garbage_collector = main_thread_gc.start()
 		self._start_metrics()
 		self._load_plugins()
 		self.session_manager.show_main_window(self.window)

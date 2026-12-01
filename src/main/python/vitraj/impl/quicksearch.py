@@ -8,6 +8,7 @@ from PySide6.QtGui import QFont, QTextLayout, QTextCharFormat, QBrush, \
 	QKeySequence
 from PySide6.QtWidgets import QDialog, QLayout, QFrame, QVBoxLayout, \
 	QLineEdit, QListView, QStyledItemDelegate, QApplication, QStyle
+from weakref import WeakMethod
 
 class Quicksearch(QDialog):
 
@@ -41,7 +42,7 @@ class Quicksearch(QDialog):
 		self.shown.emit()
 	def _init_ui(self):
 		self._query = LineEdit(self._initial_query, self)
-		self._query.keyPressEventFilter = self._on_key_pressed
+		self._query.set_key_press_filter(self._on_key_pressed)
 		self._query.textChanged.connect(self._on_text_changed)
 		self._query.returnPressed.connect(self._on_return_pressed)
 		self._query.setSelection(0, len(self._initial_query))
@@ -133,9 +134,15 @@ class Quicksearch(QDialog):
 class LineEdit(QLineEdit):
 	def __init__(self, *args, **kwargs):
 		super().__init__(*args, **kwargs)
-		self.keyPressEventFilter = None
+		self._key_press_filter = None
+	def set_key_press_filter(self, method):
+		# Keep a weak reference: a strong one makes a reference cycle with the
+		# Quicksearch dialog. After exec(), Python owns the dialog, and only
+		# the cyclic GC then frees it - sometimes in a worker thread, which
+		# makes Qt crash.
+		self._key_press_filter = WeakMethod(method)
 	def keyPressEvent(self, event):
-		filter_ = self.keyPressEventFilter
+		filter_ = self._key_press_filter and self._key_press_filter()
 		if not filter_ or not filter_(event):
 			super().keyPressEvent(event)
 
