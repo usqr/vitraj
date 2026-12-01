@@ -136,6 +136,7 @@ class LineEdit(QLineEdit):
 		super().__init__(*args, **kwargs)
 		self._key_press_filter = None
 	def set_key_press_filter(self, method):
+		"""`method` must be a bound method, not a function or a lambda."""
 		# Keep a weak reference: a strong one makes a reference cycle with the
 		# Quicksearch dialog. After exec(), Python owns the dialog, and only
 		# the cyclic GC then frees it - sometimes in a worker thread, which
