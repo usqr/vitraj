@@ -18,8 +18,8 @@ _CSS = {
 
 class QuicksearchTest(TestCase):
 	def setUp(self):
-		self._window = QMainWindow()
 		gc.disable()
+		self._window = QMainWindow()
 	def tearDown(self):
 		gc.enable()
 		self._window.deleteLater()

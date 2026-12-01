@@ -49,6 +49,16 @@ class MainThreadGarbageCollectorTest(TestCase):
 	def test_stop_enables_automatic_collection(self):
 		self.collector.stop()
 		self.assertTrue(gc.isenabled())
+	def test_stop_keeps_collection_disabled_if_it_was(self):
+		self.collector.stop()
+		gc.disable()
+		try:
+			collector = MainThreadGarbageCollector()
+			collector.start()
+			collector.stop()
+			self.assertFalse(gc.isenabled())
+		finally:
+			gc.enable()
 	def test_cycle_dropped_in_worker_is_freed_in_main_thread(self):
 		# Regression test: a cycle that holds a Qt widget must not be freed in
 		# a worker thread. Qt then deletes the widget in the wrong thread and
@@ -95,3 +105,5 @@ class _FakeGc:
 		pass
 	def enable(self):
 		pass
+	def isenabled(self):
+		return True

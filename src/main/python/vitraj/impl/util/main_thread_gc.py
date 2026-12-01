@@ -9,7 +9,9 @@ leaves a dangling pointer in the main thread's timer list, and the next timer
 event crashes the app in QTimerInfoList::activateTimers().
 
 This module disables the automatic collection. A QTimer in the main thread then
-does the same generational collections.
+does the same generational collections. It checks once a second, so cyclic
+garbage can stay for up to one second. A full collection happens about every
+hundredth collection.
 """
 from PySide6.QtCore import QTimer
 
@@ -25,9 +27,11 @@ class MainThreadGarbageCollector:
 		self._gc = gc_module
 		self._interval_ms = interval_ms
 		self._timer = None
+		self._was_enabled = True
 		self._num_collections = [0, 0]
 	def start(self):
 		"""Call this from the main thread, after the QApplication exists."""
+		self._was_enabled = self._gc.isenabled()
 		self._gc.disable()
 		self._timer = QTimer()
 		self._timer.timeout.connect(self.collect_if_due)
@@ -36,7 +40,8 @@ class MainThreadGarbageCollector:
 		if self._timer is not None:
 			self._timer.stop()
 			self._timer = None
-		self._gc.enable()
+		if self._was_enabled:
+			self._gc.enable()
 	def collect_if_due(self):
 		"""Return the collected generation, or None."""
 		threshold = self._gc.get_threshold()
