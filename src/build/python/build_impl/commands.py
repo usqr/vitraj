@@ -1,11 +1,15 @@
 """The commands of build.py."""
 from build_impl.settings import SETTINGS, init, path
+from vitraj.impl.util.main_thread_gc import MainThreadGarbageCollector
 from vitraj.impl.util.platform_ import is_linux, is_mac, is_windows
 from os import environ, listdir, pathsep
 from os.path import isdir, isfile, join
 from shutil import rmtree
-from unittest import TestSuite, TextTestRunner, defaultTestLoader
+from threading import current_thread, main_thread
+from unittest import TestSuite, TextTestResult, TextTestRunner, \
+	defaultTestLoader
 
+import gc
 import subprocess
 import sys
 
@@ -55,8 +59,28 @@ def test():
 				suite.addTest(
 					defaultTestLoader.discover(name, top_level_dir=test_dir)
 				)
-	result = TextTestRunner().run(suite)
-	return 0 if result.wasSuccessful() else 1
+	return 0 if _run_tests(suite).wasSuccessful() else 1
+
+def _run_tests(suite):
+	gc.disable() # See MainThreadGcTestResult.
+	try:
+		return TextTestRunner(resultclass=MainThreadGcTestResult).run(suite)
+	finally:
+		gc.enable()
+
+class MainThreadGcTestResult(TextTestResult):
+	"""
+	Collects cyclic garbage between the tests, in the main thread only. The
+	automatic collection can free Qt objects in a worker thread. This crashes
+	the test process. See vitraj.impl.util.main_thread_gc.
+	"""
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self._garbage_collector = MainThreadGarbageCollector()
+	def stopTest(self, test):
+		super().stopTest(test)
+		if current_thread() is main_thread():
+			self._garbage_collector.collect_if_due()
 
 def clean():
 	rmtree(path('target'), ignore_errors=True)

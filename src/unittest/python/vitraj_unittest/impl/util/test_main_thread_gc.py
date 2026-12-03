@@ -40,6 +40,10 @@ class CollectIfDueTest(TestCase):
 
 class MainThreadGarbageCollectorTest(TestCase):
 	def setUp(self):
+		# `build.py test` disables the automatic collection:
+		if not gc.isenabled():
+			gc.enable()
+			self.addCleanup(gc.disable)
 		self.collector = MainThreadGarbageCollector(interval_ms=10)
 		self.collector.start()
 	def tearDown(self):
