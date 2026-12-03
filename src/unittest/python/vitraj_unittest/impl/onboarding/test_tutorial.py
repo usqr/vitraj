@@ -1,8 +1,53 @@
 from vitraj.impl.util.platform_ import is_windows
-from vitraj.impl.onboarding.tutorial import _get_navigation_steps
+from vitraj.impl.onboarding import TourStep
+from vitraj.impl.onboarding.tutorial import Tutorial, _get_navigation_steps
+from vitraj.impl.util.qt.thread import Executor
 from vitraj.url import as_url, basename, dirname, as_human_readable, join
 from pathlib import PurePath
 from unittest import skipIf, TestCase
+from unittest.mock import Mock, patch
+
+class GoToStepTest(TestCase):
+	def test_location_changes_after_command(self):
+		self._tutorial._curr_step.after_command('GoTo')
+		self.assertEqual(self._goto_step, self._tutorial._curr_step_index)
+		self._arrive(self._dst_url)
+		self.assertEqual(self._goto_step + 1, self._tutorial._curr_step_index)
+	def test_location_changes_before_command_ends(self):
+		step = self._tutorial._curr_step
+		self._arrive(self._dst_url)
+		# The command thread can already hold the old step:
+		step.after_command('GoTo')
+		self.assertEqual(self._goto_step + 1, self._tutorial._curr_step_index)
+	def test_other_location(self):
+		self._tutorial._curr_step.after_command('GoTo')
+		self._arrive(as_url('/other'))
+		self.assertEqual(self._goto_step, self._tutorial._curr_step_index)
+	def _arrive(self, url):
+		self._pane_widget.get_location.return_value = url
+		self._tutorial._curr_step.on_location_changed(self._pane_widget)
+	def setUp(self):
+		# Prevent the need for a QApplication:
+		for patcher in (
+			patch.object(Executor, '_INSTANCE', Executor(Mock())),
+			patch.object(TourStep, 'show'),
+		):
+			patcher.start()
+			self.addCleanup(patcher.stop)
+		self._dst_url = as_url('/dst')
+		pane = Mock()
+		self._pane_widget = pane._widget
+		self._pane_widget.get_location.return_value = as_url('/src')
+		self._tutorial = \
+			Tutorial(False, Mock(), pane, Mock(), Mock(), Mock())
+		self._tutorial._dst_url = self._dst_url
+		self._tutorial._time_taken = 10
+		self._goto_step = next(
+			i for i, step in enumerate(self._tutorial._steps)
+			if 'GoTo' in step._command_actions.get('after', {})
+		)
+		self._tutorial._curr_step_index = self._goto_step - 1
+		self._tutorial._before_goto()
 
 class GetNavigationStepsTest(TestCase):
 	def test_self(self):
