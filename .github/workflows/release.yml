@@ -8,32 +8,53 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.7.5). Must already exist on a commit.'
-        required: true
+        description: 'Release tag (e.g. v1.7.5). Must already exist. Optional for a dry run.'
+        required: false
+      dry_run:
+        description: 'Build and test only. Do not publish a release.'
+        type: boolean
+        default: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  macos:
-    runs-on: macos-latest
-    timeout-minutes: 30
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+      ref: ${{ steps.tag.outputs.ref }}
     steps:
       - name: Resolve tag
         id: tag
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ inputs.tag }}"
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
           else
             TAG="${GITHUB_REF#refs/tags/}"
           fi
+          if [ -z "$TAG" ] && [ "$DRY_RUN" != "true" ]; then
+            echo "::error::A release needs a tag."
+            exit 1
+          fi
           VERSION="${TAG#v}"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION:-0.0.0-dev}" >> "$GITHUB_OUTPUT"
+          echo "ref=${TAG:-$GITHUB_SHA}" >> "$GITHUB_OUTPUT"
 
+  macos:
+    needs: prepare
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ steps.tag.outputs.tag }}
+          ref: ${{ needs.prepare.outputs.ref }}
 
       - uses: actions/setup-python@v5
         with:
@@ -47,6 +68,7 @@ jobs:
           pip install -Ur requirements/mac.txt
 
       - name: Pin release version in base.json
+        shell: bash
         run: |
           python - <<'PY'
           import json, os, pathlib
@@ -58,7 +80,7 @@ jobs:
           print(f'base.json version set to {version}')
           PY
         env:
-          VERSION: ${{ steps.tag.outputs.version }}
+          VERSION: ${{ needs.prepare.outputs.version }}
 
       - name: Check signing config
         id: signing_config
@@ -166,15 +188,178 @@ jobs:
           security list-keychains -d user -s $REMAINING || true
           security delete-keychain "$KEYCHAIN" || true
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: target/vitraj.dmg
+          if-no-files-found: error
+
+  linux:
+    needs: prepare
+    # The oldest runner: its glibc is the minimum glibc of the app.
+    # PySide6 needs glibc 2.34 or later.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          # PyInstaller only bundles the Qt libraries that are installed:
+          sudo apt-get install -y --no-install-recommends binutils xvfb \
+            libegl1 libgl1 libdbus-1-3 libgtk-3-0 libpulse0 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-render-util0 libxcb-util1 libxcb-xkb1 libxcb-shape0 \
+            libxkbcommon-x11-0
+          python -m pip install --upgrade pip
+          pip install -Ur requirements/ubuntu.txt
+
+      - name: Pin release version in base.json
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, pathlib
+          version = os.environ['VERSION']
+          p = pathlib.Path('src/build/settings/base.json')
+          data = json.loads(p.read_text())
+          data['version'] = version
+          p.write_text(json.dumps(data, indent='\t') + '\n')
+          print(f'base.json version set to {version}')
+          PY
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+
+      - name: Run tests
+        timeout-minutes: 10
+        run: xvfb-run -a python -X faulthandler build.py test
+
+      - name: Freeze app
+        run: python build.py --release freeze
+
+      - name: Smoke test
+        run: >-
+          xvfb-run -a -s "-screen 0 1280x800x24"
+          python src/build/smoke_test.py target/vitraj/vitraj target/smoke-linux.png
+
+      - name: Package
+        run: tar -C target -czf target/vitraj-linux-x86_64.tar.gz vitraj
+
+      - name: Smoke test on other distributions
+        run: |
+          check() {
+            docker run --rm -v "$PWD/target:/t:ro" "$1" sh -ec "
+              $2
+              mkdir /app; tar -C /app -xzf /t/vitraj-linux-x86_64.tar.gz
+              rc=0; timeout 20 xvfb-run -a /app/vitraj/vitraj || rc=\$?
+              echo \"$1: exit code \$rc (124 is correct)\"; test \$rc = 124"
+          }
+          check debian:12 'apt-get update -qq; apt-get install -yqq xvfb xauth libegl1 libgl1 libfontconfig1 libdbus-1-3 libpulse0 >/dev/null'
+          check fedora:latest 'dnf install -yq xorg-x11-server-Xvfb xorg-x11-xauth libglvnd-egl libglvnd-glx fontconfig dbus-libs pulseaudio-libs tar gzip >/dev/null'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: target/vitraj-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-linux
+          path: target/smoke-linux.png
+          if-no-files-found: ignore
+
+  windows:
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -Ur requirements/windows.txt
+
+      - name: Pin release version in base.json
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, pathlib
+          version = os.environ['VERSION']
+          p = pathlib.Path('src/build/settings/base.json')
+          data = json.loads(p.read_text())
+          data['version'] = version
+          p.write_text(json.dumps(data, indent='\t') + '\n')
+          print(f'base.json version set to {version}')
+          PY
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+
+      - name: Run tests
+        timeout-minutes: 10
+        run: python -X faulthandler build.py test
+
+      - name: Freeze app
+        run: python build.py --release freeze
+
+      - name: Smoke test
+        run: python src/build/smoke_test.py target/vitraj/vitraj.exe target/smoke-windows.png
+
+      - name: Package
+        run: Compress-Archive -Path target/vitraj -DestinationPath target/vitraj-windows-x86_64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: target/vitraj-windows-x86_64.zip
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-windows
+          path: target/smoke-windows.png
+          if-no-files-found: ignore
+
+  publish:
+    needs: [prepare, macos, linux, windows]
+    if: github.event_name == 'push' || !inputs.dry_run
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ steps.tag.outputs.tag }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag }}
         run: |
+          cd dist
+          FILES=(vitraj.dmg vitraj-linux-x86_64.tar.gz vitraj-windows-x86_64.zip)
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" target/vitraj.dmg --clobber
+            gh release upload "$TAG" "${FILES[@]}" --clobber
           else
-            gh release create "$TAG" target/vitraj.dmg \
+            gh release create "$TAG" "${FILES[@]}" \
+              --verify-tag \
               --title "$TAG" \
               --generate-notes
           fi
