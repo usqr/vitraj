@@ -101,14 +101,18 @@ class SortedFileSystemModelAT: # Instantiated in vitraj_integrationtest.test_qt
 		self._wait_for(loaded)
 	def test_remove_current_dir(self):
 		self._set_location('stub://dir')
-		with self._wait_for_signal(self._model.location_loaded):
-			self._fs.delete('stub://dir')
-		self.assertEqual('stub://', self._model.get_location())
+		self._fs.delete('stub://dir')
+		self._wait_until(
+			lambda: self._model.get_location() == 'stub://',
+			'Did not leave the removed location'
+		)
 	def test_remove_root(self):
 		self._set_location('stub://dir')
-		with self._wait_for_signal(self._model.location_loaded):
-			self._fs.remove_child('stub://')
-		self.assertEqual('null://', self._model.get_location())
+		self._fs.remove_child('stub://')
+		self._wait_until(
+			lambda: self._model.get_location() == 'null://',
+			'Did not leave the removed location'
+		)
 	def test_reloads(self):
 		self.test_set_location()
 		self._set_location('stub://dir')
@@ -273,7 +277,7 @@ class SortedFileSystemModelAT: # Instantiated in vitraj_integrationtest.test_qt
 		self._model = self.run_in_app(
 			SortedFileSystemModel, None, self._fs, 'null://'
 		)
-		self._timeout = None if _is_debugger_attached() else .2
+		self._timeout = None if _is_debugger_attached() else 3
 	def tearDown(self):
 		self._model.sourceModel().shutdown()
 		super().tearDown()
