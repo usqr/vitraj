@@ -70,8 +70,9 @@ class CopyWithFilteringTest(_SettingsTestCase):
 				self.assertEqual('exec vitraj', f.read())
 			with open(join(dest, 'other.txt')) as f:
 				self.assertEqual('${app_name}', f.read())
-			mode = os.stat(join(dest, 'bin', 'launcher')).st_mode
-			self.assertTrue(mode & stat.S_IXUSR)
+			if sys.platform != 'win32': # Windows has no executable bit.
+				mode = os.stat(join(dest, 'bin', 'launcher')).st_mode
+				self.assertTrue(mode & stat.S_IXUSR)
 			self.assertFalse(os.path.exists(join(dest, '__pycache__')))
 	def test_missing_source_does_nothing(self):
 		with TemporaryDirectory() as dest:

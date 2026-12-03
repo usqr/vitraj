@@ -17,6 +17,7 @@ for _plugin in ('File Preview', 'File Preview Media'):
 	if join(_PLUGINS, _plugin) not in sys.path:
 		sys.path.append(join(_PLUGINS, _plugin))
 
+from PySide6.QtCore import QUrl
 from PySide6.QtMultimedia import QMediaDevices # noqa: E402
 from PySide6.QtWidgets import QApplication, QLabel # noqa: E402
 from vitraj_unittest.qt_wait import qwait # noqa: E402
@@ -163,6 +164,8 @@ class MediaViewTest(TestCase):
 		self.view = MediaView(str(path))
 		self.view.show()
 		self.addCleanup(self.view.deleteLater)
+		# Windows cannot delete a file that the player has open:
+		self.addCleanup(self.view._player.setSource, QUrl())
 		self.assertTrue(_wait_until(lambda: self.view._player.duration() > 0))
 	def test_does_not_start_playback(self):
 		qwait(100)
@@ -206,6 +209,7 @@ class MediaViewTest(TestCase):
 			self.assertTrue(_wait_until(
 				lambda: not view._play_button.isEnabled()
 			))
+			view._player.setSource(QUrl())
 		self.assertIn('Cannot play media', view._cover.text())
 		view._on_metadata()
 		self.assertIn('Cannot play media', view._cover.text())
