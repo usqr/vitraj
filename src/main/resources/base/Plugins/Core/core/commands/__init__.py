@@ -240,7 +240,7 @@ class Open(DirectoryPaneCommand):
 							'Quick tip: Apps in macOS are directories. When '
 							'you press '
 							'<span style="color: white;">Enter</span>, '
-							'fman therefore browses them. If you want to '
+							'vitraj therefore browses them. If you want to '
 							'launch the app instead, press '
 							'<span style="color: white;">Cmd+Enter</span>.'
 						)
@@ -1706,8 +1706,8 @@ elif PLATFORM == 'Windows':
 				show_alert(
 					'Sorry, the module for displaying file properties %r could '
 					'not be loaded. Please file a bug report at '
-					'<a href="https://fman.io/issues?s=f">'
-					'https://fman.io/issues</a> mentioning your Windows '
+					'<a href="https://github.com/usqr/vitraj/issues">'
+					'https://github.com/usqr/vitraj/issues</a> mentioning your Windows '
 					'version (eg. Windows 10) and architecture (eg. 64 bit).'
 					% error.name
 				)
