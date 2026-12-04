@@ -50,7 +50,7 @@ requirements/                   # Per-platform dependency files
 
 ```bash
 python build.py run       # Run from source
-python build.py test      # Run test suite (461 tests)
+python build.py test      # Run test suite (758 tests)
 python build.py freeze    # Compile standalone app
 python build.py clean     # Remove build artifacts
 ```
@@ -62,7 +62,7 @@ pip install -Ur requirements/mac.txt   # or your platform
 python build.py test
 ```
 
-Expected: 461 tests, 2 pre-existing failures in `test_zip.py` (dict ordering with Unicode filenames).
+Expected: 758 tests. All pass on Linux and Windows (CI). On macOS, 2 older failures in `test_zip.py` are known (dict ordering with Unicode filenames).
 
 ### Building the macOS app
 
@@ -237,12 +237,25 @@ Note: `".."` parent dir entries are always passed through filters at the model l
 
 ## Release pipeline
 
-`.github/workflows/release.yml` builds the macOS app and DMG on every `v*`
-semver tag (or manual `workflow_dispatch`) and uploads `target/vitraj.dmg` to a
-GitHub Release via `gh release create … --generate-notes`. The workflow treats
-the tag as the version source of truth — it rewrites `version` in
-`src/build/settings/base.json` in-memory for the build, so devs don't need to
-land a version-bump commit before tagging.
+`.github/workflows/release.yml` runs on every `v*` semver tag. It builds:
+
+| Job | Runner | Asset |
+|-----|--------|-------|
+| `macos` | `macos-latest` | `vitraj.dmg` |
+| `linux` | `ubuntu-22.04` (glibc 2.35) | `vitraj-linux-x86_64.tar.gz` |
+| `windows` | `windows-latest` | `vitraj-windows-x86_64.zip` |
+
+The `linux` and `windows` jobs also run the tests and start the frozen app
+(`src/build/smoke_test.py`, with a screenshot artifact). The `linux` job also
+starts the app on Debian 12 and Fedora. The `publish` job makes the GitHub
+Release only if all builds succeed. The Linux and Windows apps are not signed.
+
+A manual run (`workflow_dispatch`) is a dry run by default: it does not publish.
+To publish again for an existing tag, set `tag` and clear `dry_run`.
+
+The tag is the version source of truth: the jobs rewrite `version` in
+`src/build/settings/base.json` for the build. So no version-bump commit is
+necessary before the tag.
 
 ### Code signing & notarization (macOS)
 
@@ -277,11 +290,8 @@ residue on the runner (which itself is also destroyed).
 ### Remaining work
 
 - [ ] Decide auto-update channel. If/when the app polls GitHub Releases for
-      updates, release naming/format becomes load-bearing — currently the
-      asset is just `vitraj.dmg`, no per-version `.zip` is uploaded.
-- [ ] Cross-platform — workflow is mac-only. `build.py freeze` also works
-      on Windows and Linux (`build_impl/{windows,linux}.py`, untested since
-      the move off fbs), but there are no installers or packages yet.
-      The fman signing keys were removed: Linux packages and Windows
-      installers need new keys (kept in GitHub secrets, not in the repo)
-      before `sign_installer` can work on those platforms.
+      updates, release naming/format becomes load-bearing — currently
+      the asset names have no version.
+- [ ] Installers and packages: Windows (Inno Setup, code signing) and Linux
+      (AppImage or .deb, .desktop file). The old fman signing keys were
+      removed. Keep new keys in GitHub secrets, not in the repo.

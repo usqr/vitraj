@@ -59,6 +59,10 @@ def from_qurl(qurl):
 		return as_url(qurl.toLocalFile())
 	result = qurl.toString()
 	scheme, path = result.split(':', 1)
+	if is_windows() and path.startswith('///') \
+		and PureWindowsPath(path[3:]).is_absolute():
+		# Qt 6 keeps the slash before the drive: zip:///C:/test.zip
+		path = '//' + path[3:]
 	if not path.startswith('//'):
 		if not path.startswith('/'):
 			# Once saw QUrl('ftp:user:pass@123.45.67.89/dir') on the clipboard

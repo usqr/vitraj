@@ -300,7 +300,7 @@ class Tutorial(Tour):
 		if not steps:
 			# We have arrived:
 			self._time_taken = time() - self._start_time
-			current_dir = fman.url.basename(self._get_location())
+			current_dir = vitraj.url.basename(self._get_location())
 			self._format_next_step_paragraph((current_dir, self._time_taken))
 			self._next_step()
 			return
@@ -311,7 +311,7 @@ class Tutorial(Tour):
 			actions['after'] = {'ToggleHiddenFiles': self._navigate}
 		self._steps[self._curr_step_index] = TourStep('', paragraphs, actions)
 		if instruction == 'open' and path != '..':
-			self._highlight(fman.url.join(self._get_location(), path))
+			self._highlight(vitraj.url.join(self._get_location(), path))
 		self._show_current_screen()
 	def _get_step_paragraphs(self, instruction, path):
 		result = []
@@ -319,7 +319,7 @@ class Tutorial(Tour):
 			result.append(
 				"fman always shows the contents of two directories. We will "
 				"now navigate to your *%s* folder in the left pane." %
-				fman.url.basename(self._dst_url)
+				vitraj.url.basename(self._dst_url)
 			)
 		encouragement = self._get_encouragement() if self._last_step else ''
 		if instruction == 'show drives':
@@ -429,7 +429,7 @@ class Tutorial(Tour):
 			text = "To open your home directory with GoTo, type&nbsp;*~*. " \
 				   "Then, press *Enter*."
 		else:
-			goto_dir = fman.url.basename(self._dst_url)
+			goto_dir = vitraj.url.basename(self._dst_url)
 			text = "Start typing *%s* into the dialog. fman will suggest " \
 				   "your directory. Press *Enter* to open it." % goto_dir
 		self._format_next_step_paragraph((), text)
@@ -446,7 +446,7 @@ class Tutorial(Tour):
 					"The next time you open *%s* outside of fman, ask "
 					"yourself: Isn't it tedious to click through directory "
 					"trees all the time? fman is the answer." %
-					fman.url.basename(url)
+					vitraj.url.basename(url)
 				]
 			else:
 				paras = [
@@ -513,7 +513,7 @@ def _get_navigation_steps(
 			src_server = src_path.split('/')[0]
 			if src_server != server:
 				return [('go up', '')] + \
-					   continue_from(fman.url.dirname(src_url))
+					   continue_from(vitraj.url.dirname(src_url))
 			return [('open', unc_parts[1])] + \
 				   continue_from(as_url(r'\\' + '\\'.join(unc_parts[:2])))
 		return [('show drives', '')] + continue_from('drives://')

@@ -3,5 +3,6 @@
 		"ctypes.wintypes", "adodbapi", "win32com.shell.shell",
 		"win32com.shell.shellcon", "win32gui", "winpty", "win32wnet"
 	],
+	"extra_pyinstaller_args": ["--collect-all", "winpty"],
 	"show_console_window": false
 }

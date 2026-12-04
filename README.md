@@ -63,7 +63,7 @@ pip install -Ur requirements/mac.txt
 # Run from source (development mode)
 python build.py run
 
-# Run tests (expect 461 tests, 2 pre-existing failures in test_zip.py)
+# Run tests (expect 758 tests; on macOS, 2 known failures in test_zip.py)
 python build.py test
 
 # Compile standalone macOS app
@@ -96,7 +96,7 @@ python build.py freeze
 
 ### Build & release automation
 
-Tagged commits auto-build the macOS app and DMG via GitHub Actions
+Version tags build the macOS, Linux and Windows apps via GitHub Actions
 (`.github/workflows/release.yml`):
 
 ```bash
@@ -104,12 +104,14 @@ git tag v1.7.5
 git push origin v1.7.5
 ```
 
-The workflow runs on `macos-latest` with Python 3.14, freezes the app, builds
-the branded DMG, and uploads it to a GitHub Release with auto-generated
-notes. The tag is the version source of truth — `version` in
-`src/build/settings/base.json` is rewritten in-memory for the build, so no
-version-bump commit is required before tagging. The workflow also accepts
-`workflow_dispatch` with an explicit tag for re-runs.
+The workflow uploads `vitraj.dmg`, `vitraj-linux-x86_64.tar.gz` and
+`vitraj-windows-x86_64.zip` to a GitHub Release. The tag is the version source
+of truth. A manual run is a dry run by default. See `AGENTS.md`.
+
+- **Linux:** extract the archive and start `vitraj/vitraj`. glibc 2.35 or later
+  is necessary (Ubuntu 22.04, Debian 12 or later).
+- **Windows:** extract the archive and start `vitraj\vitraj.exe`. The app is not
+  signed, so SmartScreen can show a warning.
 
 The DMG installer carries the full **vitraj** wordmark logo
 (`src/main/icons/src/logo.svg`, recoloured for the dark background) above a
