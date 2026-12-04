@@ -84,11 +84,6 @@ def get_backend(server_url):
 	metrics_url = server_url + '/metrics'
 	return ServerBackend(metrics_url + '/users', metrics_url + '/events')
 
-class _NoServerBackend:
-	"""Disable metrics: Metrics#initialize() catches the error."""
-	def create_user(self):
-		raise MetricsError('No server_url is set.')
-
 class ServerBackend:
 	def __init__(self, users_url, events_url):
 		self._users_url = users_url
@@ -129,6 +124,16 @@ class ServerBackend:
 			return resp_body.decode('utf-8')
 		except ValueError:
 			raise MetricsError('Unexpected response: %r' % resp_body)
+
+class _NoServerBackend(ServerBackend):
+	"""Send nothing. Metrics catches the MetricsError of each call.
+
+	Metrics.json can contain a uuid from an earlier build. Then Metrics calls
+	track(), not create_user(), so track() must also raise MetricsError."""
+	def __init__(self):
+		super().__init__(None, None)
+	def _post(self, url, data=None):
+		raise MetricsError('No server_url is set.')
 
 class LoggingBackend:
 	def __init__(self, backend, max_num_logs=1000):
