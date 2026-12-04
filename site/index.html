@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vitraj: a dual-pane file manager</title>
+<meta name="description" content="vitraj is a free, keyboard-driven dual-pane file manager for macOS, Windows and Linux.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="window">
+<header class="pane intro">
+	<img class="logo" src="logo.svg" width="1217" height="400" alt="vitraj">
+	<h1>Two folders, side by side. Hands on the keyboard.</h1>
+	<p>vitraj is a free, open-source file manager for macOS, Windows and Linux. The name means stained glass.</p>
+	<p><a class="button" href="#download">Download vitraj</a> <a class="plain" href="https://github.com/usqr/vitraj">View the source</a></p>
+</header>
+<figure class="pane shot">
+	<img src="vitraj.avif" width="1280" height="760" alt="vitraj with a file list on the left and a preview of the selected image on the right">
+</figure>
+<main id="main">
+	<section class="pane preview">
+		<h2>See the file before you open it</h2>
+		<p>The opposite pane shows text, images, PDF pages, audio and video. Move the cursor and the preview follows.</p>
+	</section>
+	<section class="pane palette">
+		<h2>Every command has a name</h2>
+		<p>Open the Command Palette, type a few letters, and run it. The palette also shows you the shortcut for next time.</p>
+	</section>
+	<section class="pane theme">
+		<h2>Choose your own glass</h2>
+		<p>The theme editor sets 24 colors with a live preview. Save themes, and share them as files.</p>
+	</section>
+	<section class="pane plugins">
+		<h2>Extend it in Python</h2>
+		<p>Commands, file systems and previews are plugins. The built-in features use the same interface that yours will.</p>
+	</section>
+	<section class="pane keys">
+		<h2>Keys to start with</h2>
+		<p>On macOS, use <kbd>Cmd</kbd> where the list says <kbd>Ctrl</kbd>.</p>
+		<dl>
+			<div><dt><kbd>Tab</kbd></dt><dd>Switch panes</dd></div>
+			<div><dt><kbd>F5</kbd></dt><dd>Copy to the other pane</dd></div>
+			<div><dt><kbd>F6</kbd></dt><dd>Move to the other pane</dd></div>
+			<div><dt><kbd>F7</kbd></dt><dd>Create a folder</dd></div>
+			<div><dt><kbd>Ctrl</kbd> <kbd>P</kbd></dt><dd>Go to any folder</dd></div>
+			<div><dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd></dt><dd>Open the Command Palette</dd></div>
+			<div><dt><kbd>Ctrl</kbd> <kbd>G</kbd></dt><dd>Show the gallery</dd></div>
+			<div><dt><kbd>Ctrl</kbd> <kbd>.</kbd></dt><dd>Show or hide hidden files</dd></div>
+		</dl>
+	</section>
+	<section class="pane download" id="download">
+		<h2>Download</h2>
+		<ul>
+			<li><a class="button" href="https://github.com/usqr/vitraj/releases/latest/download/vitraj.dmg">macOS</a> <span>Apple silicon, disk image</span></li>
+			<li><a class="button" href="https://github.com/usqr/vitraj/releases/latest/download/vitraj-windows-x86_64.zip">Windows</a> <span>64-bit, zip archive</span></li>
+			<li><a class="button" href="https://github.com/usqr/vitraj/releases/latest/download/vitraj-linux-x86_64.tar.gz">Linux</a> <span>64-bit, glibc 2.35 or later</span></li>
+		</ul>
+		<p>The apps are not signed by a registered developer, so macOS and Windows can show a warning at the first start.</p>
+	</section>
+</main>
+<footer class="pane foot">
+	<p>vitraj is a fork of <a href="https://github.com/mherrmann/fman">fman</a> by Michael Herrmann. <a href="https://github.com/usqr/vitraj/blob/main/LICENSE">MIT license</a>, <a href="https://github.com/usqr/vitraj/blob/main/CHANGELOG.md">changelog</a>.</p>
+</footer>
+</div>
+</body>
+</html>
