@@ -78,6 +78,17 @@ class Metrics:
 		with open(self._json_path, 'w') as f:
 			json.dump(data, f)
 
+def get_backend(server_url):
+	if not server_url:
+		return _NoServerBackend()
+	metrics_url = server_url + '/metrics'
+	return ServerBackend(metrics_url + '/users', metrics_url + '/events')
+
+class _NoServerBackend:
+	"""Disable metrics: Metrics#initialize() catches the error."""
+	def create_user(self):
+		raise MetricsError('No server_url is set.')
+
 class ServerBackend:
 	def __init__(self, users_url, events_url):
 		self._users_url = users_url
