@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 (2026-12-04)
+### Added
+
+- **Linux and Windows releases**: `vitraj-linux-x86_64.tar.gz` and
+  `vitraj-windows-x86_64.zip`.
+
+### Fixed
+
+- **Sort by column**: it raised a `TypeError` with PySide6.
+- **Tutorial**: it raised a `NameError` (old module name).
+- **Tutorial**: the GoTo step did not continue after GoTo opened the folder.
+
+## 2.0.1 (2026-11-25)
 ### Added
 
 - **Audio and video in the file preview**: the new File Preview Media plugin shows
@@ -11,14 +23,6 @@
   Ctrl+Alt+Left/Right to seek 5 seconds.
 - **Plugin API**: `PreviewWidget.show_widget(widget)` shows a widget of a plugin in the
   preview. `PreviewWidget.show_message(text)` shows a text.
-- **Linux and Windows releases**: `vitraj-linux-x86_64.tar.gz` and
-  `vitraj-windows-x86_64.zip`.
-
-### Fixed
-
-- **Sort by column**: it raised a `TypeError` with PySide6.
-- **Tutorial**: it raised a `NameError` (old module name).
-- **Tutorial**: the GoTo step did not continue after GoTo opened the folder.
 
 ## 2.0.0 (2026-11-25)
 ### Changed (plugin API)
