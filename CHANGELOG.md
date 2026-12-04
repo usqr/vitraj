@@ -23,6 +23,7 @@
   Ctrl+Alt+Left/Right to seek 5 seconds.
 - **Plugin API**: `PreviewWidget.show_widget(widget)` shows a widget of a plugin in the
   preview. `PreviewWidget.show_message(text)` shows a text.
+
 ## 2.0.0 (2026-11-25)
 ### Changed (plugin API)
 
