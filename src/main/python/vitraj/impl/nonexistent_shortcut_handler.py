@@ -15,7 +15,7 @@ class NonexistentShortcutHandler:
 
 	_THANK_YOU_FOR_FEEDBACK_MESSAGE = \
 		'Thank you for your feedback. We will take it into account for ' \
-		'future versions of fman!'
+		'future versions of vitraj!'
 
 	def __init__(self, main_window, settings, metrics):
 		self._main_window = main_window
@@ -193,7 +193,7 @@ class NonexistentShortcutHandler:
 	def _handle_ctrl_cmd_t(self):
 		key = lambda mod, k: highlight(('Cmd' if is_mac() else mod) + '+' + k)
 		show_alert(
-			"Sorry, fman does not yet support tabs. But! You might not need "
+			"Sorry, vitraj does not yet support tabs. But! You might not need "
 			"them: Jump to other directories with %s, then press %s "
 			"to go back. This lets you switch folders almost as fast &ndash; "
 			"and saves valuable screen space."
@@ -255,7 +255,7 @@ class NonexistentShortcutHandler:
 			show_alert(
 				'Your key bindings were updated. To change them later, please '
 				'see the <a href="https://fman.io/docs/custom-shortcuts?s=f">'
-				'Shortcuts</a> section on fman\'s web site.'
+				'Shortcuts</a> section on vitraj\'s web site.'
 			)
 	def _offer_to_install_arrownavigation_plugin(self, pretext):
 		choice = show_alert(
