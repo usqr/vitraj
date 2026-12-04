@@ -17,6 +17,16 @@ class SessionManagerTest(TestCase):
 		self.assertNotIn('is_licensed', data)
 		self.assertEqual(1, data['other'])
 		self.assertEqual('1.7.4', data['fman_version'])
+	def test_update_message_links_to_the_vitraj_releases(self):
+		with open(self._path, 'w') as f:
+			json.dump({'fman_version': '1.7.3'}, f)
+		manager = SessionManager(
+			Settings(self._path), MagicMock(), MagicMock(), '1.7.4'
+		)
+		main_window = MagicMock()
+		manager._show_startup_messages(main_window)
+		message = main_window.show_status_message.call_args[0][0]
+		self.assertIn('https://github.com/usqr/vitraj/releases', message)
 	def setUp(self):
 		super().setUp()
 		tmp_dir = TemporaryDirectory()
