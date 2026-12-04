@@ -23,6 +23,12 @@ class GoToStepTest(TestCase):
 		self._tutorial._curr_step.after_command('GoTo')
 		self._arrive(as_url('/other'))
 		self.assertEqual(self._goto_step, self._tutorial._curr_step_index)
+	def test_closed_tour(self):
+		step = self._tutorial._curr_step
+		self._tutorial.reject()
+		self._pane_widget.get_location.return_value = self._dst_url
+		step.after_command('GoTo')
+		self.assertEqual(self._goto_step, self._tutorial._curr_step_index)
 	def _arrive(self, url):
 		self._pane_widget.get_location.return_value = url
 		self._tutorial._curr_step.on_location_changed(self._pane_widget)
@@ -47,6 +53,7 @@ class GoToStepTest(TestCase):
 			if 'GoTo' in step._command_actions.get('after', {})
 		)
 		self._tutorial._curr_step_index = self._goto_step - 1
+		self._tutorial._curr_step = self._tutorial._steps[self._goto_step - 1]
 		self._tutorial._before_goto()
 
 class GetNavigationStepsTest(TestCase):
