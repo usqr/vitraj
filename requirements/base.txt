@@ -3,4 +3,4 @@ PyInstaller==6.19.0
 tinycss==0.4
 requests==2.32.3
 PyMuPDF==1.27.2.2
-Pillow==11.2.1
+Pillow==11.3.0

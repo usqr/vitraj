@@ -1,7 +1,10 @@
+from contextlib import redirect_stderr
+from io import StringIO
 from os.path import dirname, join
 from tempfile import TemporaryDirectory
-from unittest import TestCase
+from unittest import FunctionTestCase, TestCase, TestSuite
 
+import gc
 import json
 import os
 import stat
@@ -11,7 +14,7 @@ _BUILD_PYTHON = join(dirname(__file__), '..', '..', '..', 'build', 'python')
 if _BUILD_PYTHON not in sys.path:
 	sys.path.append(_BUILD_PYTHON)
 
-from build_impl import freeze, settings # noqa: E402
+from build_impl import commands, freeze, settings # noqa: E402
 from build_impl.settings import SETTINGS # noqa: E402
 
 class _SettingsTestCase(TestCase):
@@ -21,6 +24,19 @@ class _SettingsTestCase(TestCase):
 	def _restore(self):
 		SETTINGS.clear()
 		SETTINGS.update(self._before)
+
+class RunTestsTest(TestCase):
+	def test_automatic_gc_is_off_in_tests(self):
+		# Regression test: an automatic collection in a worker thread freed Qt
+		# objects there and crashed the test process.
+		was_enabled = gc.isenabled()
+		self.addCleanup(gc.enable if was_enabled else gc.disable)
+		enabled = []
+		test = FunctionTestCase(lambda: enabled.append(gc.isenabled()))
+		with redirect_stderr(StringIO()):
+			result = commands._run_tests(TestSuite([test]))
+		self.assertTrue(result.wasSuccessful())
+		self.assertEqual([False], enabled)
 
 class PathTest(_SettingsTestCase):
 	def test_expands_placeholders(self):

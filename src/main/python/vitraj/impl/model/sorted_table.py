@@ -1,7 +1,5 @@
 from vitraj.impl.model.table import TableModel
-from PySide6.QtCore import QAbstractItemModel, Qt, Signal
-
-_VERTICAL_SORT = QAbstractItemModel.LayoutChangeHint.VerticalSortHint
+from PySide6.QtCore import Qt, Signal
 
 class SortFilterTableModel(TableModel):
 
@@ -48,7 +46,8 @@ class SortFilterTableModel(TableModel):
 		ascending = order == Qt.AscendingOrder
 		if (column, ascending) == (self._sort_column, self._sort_ascending):
 			return
-		self.layoutAboutToBeChanged.emit([], _VERTICAL_SORT)
+		# PySide6 only has the overloads without arguments of these signals:
+		self.layoutAboutToBeChanged.emit()
 		self._sort_column = column
 		self._sort_ascending = ascending
 		new_rows = self._sorted(self._rows)
@@ -61,7 +60,7 @@ class SortFilterTableModel(TableModel):
 					)
 					break
 		self._rows.reset_to(new_rows)
-		self.layoutChanged.emit([], _VERTICAL_SORT)
+		self.layoutChanged.emit()
 		self.sort_order_changed.emit(column, Qt.SortOrder(order).value)
 	def add_filter(self, filter_):
 		self._filters.append(filter_)
