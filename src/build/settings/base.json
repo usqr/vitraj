@@ -1,10 +1,7 @@
 {
 	"app_name": "vitraj",
 	"version": "1.7.4-SNAPSHOT",
-	"author": "Michael Herrmann",
-	"author_email": "michael+removethisifyouarehuman@herrmann.io",
 	"description": "A modern file manager for power users. Beautiful, fast and extensible",
-	"url": "https://fman.io",
 	"main_module": "src/main/python/vitraj/main.py",
 	"freeze_dir": "target/${app_name}",
 	"test_dirs": [
@@ -15,7 +12,7 @@
 	"release": false,
 	"environment": "local",
 	"server_url": "http://127.0.0.1:8000",
-	"public_settings": ["app_name", "author", "version", "environment", "server_url"],
+	"public_settings": ["app_name", "version", "environment", "server_url"],
 	"core_plugin_in_freeze_dir": "${freeze_dir}/Plugins/Core",
 	"extra_pyinstaller_args": [],
 

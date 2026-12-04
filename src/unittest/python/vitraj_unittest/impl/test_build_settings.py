@@ -55,7 +55,7 @@ class ProjectSettingsTest(TestCase):
 	def test_vitraj_public_settings(self):
 		public = filter_public_settings(load_project_settings())
 		self.assertEqual(
-			{'app_name', 'author', 'version', 'environment', 'server_url'},
+			{'app_name', 'version', 'environment', 'server_url'},
 			set(public)
 		)
 
