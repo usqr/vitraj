@@ -6,8 +6,8 @@ from vitraj.impl.util.platform_ import is_mac
 from vitraj import PLATFORM, DATA_DIRECTORY, Window
 from vitraj.impl.controller import Controller
 from vitraj.impl.font_database import FontDatabase
-from vitraj.impl.metrics import Metrics, ServerBackend, AsynchronousMetrics, \
-	LoggingBackend
+from vitraj.impl.metrics import Metrics, AsynchronousMetrics, \
+	LoggingBackend, get_backend
 from vitraj.impl.model.icon_provider import GnomeFileIconProvider, \
 	GnomeNotAvailable, IconProvider
 from vitraj.impl.nonexistent_shortcut_handler import NonexistentShortcutHandler
@@ -313,8 +313,7 @@ class DevelopmentApplicationContext(ApplicationContext):
 				return False
 	@cached_property
 	def metrics_backend(self):
-		metrics_url = self.build_settings['server_url'] + '/metrics'
-		backend = ServerBackend(metrics_url + '/users', metrics_url + '/events')
+		backend = get_backend(self.build_settings['server_url'])
 		if self.metrics_logging_enabled:
 			backend = LoggingBackend(backend)
 		return backend
