@@ -18,6 +18,7 @@
 
 - **Sort by column**: it raised a `TypeError` with PySide6.
 - **Tutorial**: it raised a `NameError` (old module name).
+- **Tutorial**: the GoTo step did not continue after GoTo opened the folder.
 
 ## 2.0.0 (2026-11-25)
 ### Changed (plugin API)

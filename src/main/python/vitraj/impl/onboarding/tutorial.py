@@ -40,7 +40,11 @@ class Tutorial(Tour):
 			e + '. ' for e in ('Great', 'Cool', 'Well done', 'Nice')
 		]
 		self._encouragement_index = 0
+		self._awaiting_goto = False
 		self._last_step = ''
+	def close_current_step(self):
+		self._awaiting_goto = False
+		super().close_current_step()
 	def on_close(self):
 		if self._is_first_run and _is_macos_catalina_or_later():
 			response = show_alert(
@@ -104,6 +108,12 @@ class Tutorial(Tour):
 				{
 					'after': {
 						'GoTo': self._after_goto
+					},
+					# GoTo changes the location asynchronously, so the location
+					# can still be the old one when the command ends. This also
+					# continues when the user opens the folder without GoTo.
+					'on': {
+						'location_changed': self._after_goto
 					}
 				}
 			),
@@ -434,9 +444,15 @@ class Tutorial(Tour):
 				   "your directory. Press *Enter* to open it." % goto_dir
 		self._format_next_step_paragraph((), text)
 		self._next_step()
+		# After _next_step(), because it closes the current step:
+		self._awaiting_goto = True
+	# Prevent a race between our two callers: after_command (command thread)
+	# and location_changed (main thread):
+	@run_in_main_thread
 	def _after_goto(self):
 		url = self._get_location()
-		if url == self._dst_url:
+		if self._awaiting_goto and url == self._dst_url:
+			self._awaiting_goto = False
 			time_taken = time() - self._start_time
 			if time_taken < self._time_taken:
 				paras = [
